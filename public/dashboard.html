@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dashboard Port Russell</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="dashboard-header">
+    <h1>Tableau de bord - Port Russell</h1>
+    <a href="/login/logout">Se déconnecter</a>
+  </div>
+
+  <!-- USERS -->
+  <section>
+    <h2>Utilisateurs</h2>
+    <table id="usersTable">
+      <thead>
+        <tr>
+          <th>Nom</th><th>Email</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- CATWAYS -->
+  <section>
+    <h2>Catways</h2>
+    <table id="catwaysTable">
+      <thead>
+        <tr>
+          <th>Numéro</th><th>Type</th><th>État</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- RESERVATIONS -->
+  <section>
+    <h2>Réservations</h2>
+    <table id="reservationsTable">
+      <thead>
+        <tr>
+          <th>Catway</th><th>Client</th><th>Bateau</th><th>Début</th><th>Fin</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <h3>Ajouter une réservation</h3>
+    <form id="addReservationForm">
+      <input type="number" id="resCatway" placeholder="Catway #" required>
+      <input type="text" id="resClient" placeholder="Nom client" required>
+      <input type="text" id="resBoat" placeholder="Nom bateau" required>
+      <input type="date" id="resStart" required>
+      <input type="date" id="resEnd" required>
+      <button type="submit">Ajouter</button>
+    </form>
+  </section>
+
+<script>
+// === FETCH USERS ===
+async function fetchUsers() {
+  const res = await fetch("/users")
+  const users = await res.json()
+  const tbody = document.querySelector("#usersTable tbody")
+  tbody.innerHTML = ""
+  users.forEach(u => {
+    const tr = document.createElement("tr")
+    tr.innerHTML = `<td>${u.username}</td><td>${u.email}</td>
+                    <td><button class="delete" onclick="deleteUser('${u.email}')">Supprimer</button></td>`
+    tbody.appendChild(tr)
+  })
+}
+
+async function deleteUser(email) {
+  await fetch(`/users/${email}`, { method: "DELETE" })
+  fetchUsers()
+}
+
+// === FETCH CATWAYS ===
+async function fetchCatways() {
+  const res = await fetch("/catways")
+  const cats = await res.json()
+  const tbody = document.querySelector("#catwaysTable tbody")
+  tbody.innerHTML = ""
+  cats.forEach(c => {
+    const tr = document.createElement("tr")
+    tr.innerHTML = `<td>${c.catwayNumber}</td><td>${c.catwayType}</td><td>${c.catwayState}</td>
+                    <td><button class="delete" onclick="deleteCatway(${c.catwayNumber})">Supprimer</button></td>`
+    tbody.appendChild(tr)
+  })
+}
+
+async function deleteCatway(id) {
+  await fetch(`/catways/${id}`, { method: "DELETE" })
+  fetchCatways()
+}
+
+// === FETCH RESERVATIONS ===
+async function fetchReservations() {
+  const res = await fetch("/reservations")
+  const resList = await res.json()
+  const tbody = document.querySelector("#reservationsTable tbody")
+  tbody.innerHTML = ""
+  resList.forEach(r => {
+    const tr = document.createElement("tr")
+    tr.innerHTML = `<td>${r.catwayNumber}</td><td>${r.clientName}</td><td>${r.boatName}</td>
+                    <td>${new Date(r.startDate).toLocaleDateString()}</td>
+                    <td>${new Date(r.endDate).toLocaleDateString()}</td>
+                    <td><button class="delete" onclick="deleteReservation('${r._id}')">Supprimer</button></td>`
+    tbody.appendChild(tr)
+  })
+}
+
+async function deleteReservation(id) {
+  await fetch(`/reservations/${id}`, { method: "DELETE" })
+  fetchReservations()
+}
+
+// Ajouter réservation
+document.getElementById("addReservationForm").addEventListener("submit", async e => {
+  e.preventDefault()
+  await fetch("/reservations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      catwayNumber: document.getElementById("resCatway").value,
+      clientName: document.getElementById("resClient").value,
+      boatName: document.getElementById("resBoat").value,
+      startDate: document.getElementById("resStart").value,
+      endDate: document.getElementById("resEnd").value
+    })
+  })
+  e.target.reset()
+  fetchReservations()
+})
+
+// Initial fetch
+fetchUsers()
+fetchCatways()
+fetchReservations()
+</script>
+</body>
+</html>
